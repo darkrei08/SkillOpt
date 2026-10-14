@@ -132,6 +132,8 @@ def _add_common(p: argparse.ArgumentParser) -> None:
                    help="cap mined tasks for this run")
     p.add_argument("--target-skill-path", default="",
                    help="explicit live SKILL.md path to evolve/stage/adopt")
+    p.add_argument("--engram-chunks-dir", default="",
+                   help="approved project .engram/chunks directory for ephemeral context")
     p.add_argument(
         "--skill-root",
         dest="skill_roots",
@@ -208,6 +210,10 @@ def _cfg_from_args(args, task_meta: Dict[str, Any] | None = None) -> Any:
     target_skill_path = getattr(args, "target_skill_path", "")
     if not target_skill_path and task_meta:
         target_skill_path = str(task_meta.get("target_skill_path") or "")
+    if getattr(args, "engram_chunks_dir", ""):
+        overrides["engram_chunks_dir"] = os.path.abspath(
+            os.path.expanduser(args.engram_chunks_dir)
+        )
     if target_skill_path:
         path = os.path.expanduser(target_skill_path)
         if args.project and not os.path.isabs(path):
@@ -228,6 +234,23 @@ def _cfg_from_args(args, task_meta: Dict[str, Any] | None = None) -> Any:
     if getattr(args, "auto_adopt", False):
         overrides["auto_adopt"] = True
     return load_config(**overrides)
+
+
+def cmd_self_improve(args) -> int:
+    """Run a gated cycle against SkillOpt-Sleep's own runtime skill."""
+    if not getattr(args, "target_skill_path", ""):
+        repo = os.environ.get("SKILLOPT_SLEEP_REPO", "")
+        if not repo:
+            print(
+                "[sleep] self-improve requires --target-skill-path or SKILLOPT_SLEEP_REPO",
+                file=sys.stderr,
+            )
+            return 2
+        args.target_skill_path = os.path.join(
+            os.path.abspath(os.path.expanduser(repo)),
+            "plugins", "codex", "skills", "skillopt-sleep", "SKILL.md",
+        )
+    return cmd_run(args, dry=False)
 
 
 def cmd_run(args, dry: bool = False) -> int:
@@ -855,6 +878,11 @@ def main(argv=None) -> int:
     _add_common(p_run)
     p_dry = sub.add_parser("dry-run", help="harvest+mine+replay, report only")
     _add_common(p_dry)
+    p_self = sub.add_parser(
+        "self-improve",
+        help="stage a gated improvement proposal for SkillOpt-Sleep's own runtime skill",
+    )
+    _add_common(p_self)
     p_status = sub.add_parser("status", help="show state + latest proposal")
     _add_common(p_status)
     p_adopt = sub.add_parser("adopt", help="apply latest staged proposal")
@@ -901,6 +929,8 @@ def main(argv=None) -> int:
         return cmd_run(args, dry=False)
     if args.cmd == "dry-run":
         return cmd_run(args, dry=True)
+    if args.cmd == "self-improve":
+        return cmd_self_improve(args)
     if args.cmd == "status":
         return cmd_status(args)
     if args.cmd == "adopt":

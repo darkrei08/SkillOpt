@@ -81,7 +81,18 @@ $env:SKILLOPT_SLEEP_REPO = "C:\path\to\SkillOpt-Sleep"
 powershell -File "$env:SKILLOPT_SLEEP_REPO\plugins\run-sleep.ps1" status --project "$(pwd)"
 ```
 
-Actions are `status`, `harvest`, `dry-run`, `run`, `adopt`, `schedule`, and `unschedule`.
+Actions are `status`, `harvest`, `dry-run`, `run`, `self-improve`, `adopt`, `schedule`, and `unschedule`.
+
+`self-improve` runs the same held-out validation gate against SkillOpt-Sleep's
+own runtime skill. It stages a proposal only; it never edits the engine source,
+changes installer behavior, or publishes a commit. Set `SKILLOPT_SLEEP_REPO` to
+the fork checkout or pass `--target-skill-path` explicitly.
+
+```bash
+export SKILLOPT_SLEEP_REPO=/path/to/SkillOpt
+python -m skillopt_sleep self-improve --project "$(pwd)" \
+  --source pi --backend mock --engram-chunks-dir .engram/chunks
+```
 
 - Default backend is `mock`, which is deterministic and spends no API budget.
 - `--backend codex` uses the user's Codex budget for model-driven optimization.
@@ -136,6 +147,8 @@ without `crontab`, `schedule` prints a line for manual installation.
 - **`gate_no_regression`** — `false` by default; set it to `true` to reject a candidate when any validation task's gate score decreases
 - **`dream_rollouts`** — >1 for multi-rollout contrastive reflection
 - **`recall_k`** — >0 recalls similar past tasks from the archive
+- **`engram_chunks_dir`** — optional approved project `.engram/chunks` export used as read-only context
+- **`engram_max_chars`** — maximum Engram context characters per cycle
 
 ### Memory consolidation
 

@@ -25,6 +25,7 @@ from skillopt_sleep.config import DEFAULTS, SleepConfig, load_config
 from skillopt_sleep.dream import dream_consolidate
 from skillopt_sleep.evidence import EvidenceLog
 from skillopt_sleep.harvest_sources import harvest_for_config
+from skillopt_sleep.engram import load_engram_context
 from skillopt_sleep.memory import ensure_skill_scaffold
 from skillopt_sleep.mine import group_tasks_by_skill_hint, mine
 from skillopt_sleep.replay import aggregate_scores, replay_batch
@@ -697,7 +698,7 @@ def run_sleep_cycle(
             "holdout_fraction", "val_fraction", "test_fraction",
             "dream_rollouts", "dream_factor", "recall_k",
             "max_tasks_per_night", "lookback_hours", "llm_mine",
-            "evolve_skill", "evolve_memory")}
+            "evolve_skill", "evolve_memory", "engram_chunks_dir", "engram_max_chars")}
         cycle_config["opencode_tool_replay"] = (
             cfg.get("opencode_tool_replay", False) is True
         )
@@ -725,6 +726,16 @@ def run_sleep_cycle(
             "", name=cfg.get("managed_skill_name", "skillopt-sleep-learned"),
             description="Preferences and procedures learned from past local agent sessions.",
         )
+    engram_context = load_engram_context(
+        cfg.get("engram_chunks_dir", ""),
+        max_chars=int(cfg.get("engram_max_chars", 12_000) or 12_000),
+    )
+    if engram_context:
+        memory = (memory.rstrip() + "\n\n" + engram_context).lstrip()
+        # Engram is an immutable input for this cycle. Never turn its context
+        # into a proposal that could overwrite the source chunks or live memory.
+        cfg.data["evolve_memory"] = False
+        _progress(cfg, f"loaded Engram context: chars={len(engram_context)}")
     target_filter = bool(
         cfg.get("target_task_filter", True)
         and cfg.get("target_skill_path", "")

@@ -73,6 +73,8 @@ DEFAULTS: Dict[str, Any] = {
     "recall_k": 0,                # >0 => recall the K most-similar past tasks into the dream
     "evolve_memory": True,        # consolidate CLAUDE.md
     "evolve_skill": True,         # consolidate the managed SKILL.md
+    "engram_chunks_dir": "",      # optional approved project .engram/chunks export
+    "engram_max_chars": 12_000,   # bounded ephemeral context; never writes chunks
     "llm_mine": True,             # use the backend to mine checkable tasks (real backends)
     "target_skill_path": "",      # explicit SKILL.md target for repo-scoped agents
     "skill_roots": [],            # extra explicit roots containing <name>/SKILL.md
